@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes signaux</title><link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:32rem;margin:auto;padding:1rem;line-height:1.5}
+input,select,button{font:inherit;width:100%;box-sizing:border-box;padding:.6rem;margin:.25rem 0}
+article{border-left:.4rem solid;padding:.25rem .75rem;margin:.75rem 0}
+.ACHAT{border-color:#1a7f5a}.VENTE{border-color:#c2410c}
+</style></head><body>
+<section id="connexion"><h1>Mes signaux</h1>
+<input id="email" type="email" placeholder="E-mail"><input id="mdp" type="password" placeholder="Mot de passe">
+<button id="entrer">Se connecter</button></section>
+<main id="app" hidden>
+<h2>En cours</h2><div id="ouverts"></div>
+<button id="pause">Pause 1 h (annonce importante)</button>
+<h2>Calculateur</h2>
+<select id="paire"><option>EUR/USD<option>GBP/USD<option>USD/JPY<option>USD/CHF<option>AUD/USD<option>USD/CAD</select>
+<input id="capital" type="number" placeholder="Capital en $">
+<input id="risque" type="number" value="1" placeholder="Risque en %">
+<input id="stop" type="number" placeholder="Stop en pips">
+<input id="prix" type="number" placeholder="Prix actuel de la paire">
+<p id="lots"></p>
+<h2>Historique</h2><p id="stats"></p><div id="passes"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient("https://pbztpmiqkcbphniajauz.supabase.co", "CLE_PUBLIABLE");
+const $ = id => document.getElementById(id);
+const carte = s => `<article class="${s.sens}"><b>${s.sens} ${s.paire} ${s.unite}</b> (${s.score})<br>
+Entrée ${s.entree}, stop ${s.sl}, objectif ${s.tp}<br>
+${new Date(s.cree_le).toLocaleString("fr")} ${s.resultat || ""}</article>`;
+async function charger() {
+  const { data: session } = await db.auth.getSession();
+  $("connexion").hidden = !!session.session;
+  $("app").hidden = !session.session;
+  if (!session.session) return;
+  const { data, error } = await db.from("signaux").select("*").order("cree_le", { ascending: false }).limit(1000);
+  if (error) { $("stats").textContent = "Lecture impossible : " + error.message; return; }
+  const ouverts = data.filter(s => !s.resultat), finis = data.filter(s => s.resultat);
+  const g = finis.filter(s => s.resultat === "gagne").length, p = finis.length - g;
+  $("ouverts").innerHTML = ouverts.map(carte).join("") || "Aucun signal en cours.";
+  $("passes").innerHTML = finis.map(carte).join("");
+  $("stats").textContent = finis.length
+    ? `${g} gagnés, ${p} perdus, ${Math.round(100 * g / finis.length)} % de réussite, bilan ${2 * g - p} R (hors spread)`
+    : "Aucun signal clôturé.";
+}
+$("entrer").onclick = async () => {
+  const { error } = await db.auth.signInWithPassword({ email: $("email").value, password: $("mdp").value });
+  if (error) alert("Connexion refusée : " + error.message);
+  charger();
+};
+$("pause").onclick = async () => {
+  const { error } = await db.from("pauses").insert({ jusqua: new Date(Date.now() + 3600000).toISOString() });
+  alert(error ? "Pause non enregistrée" : "Signaux en pause pendant 1 h");
+};
+document.addEventListener("input", () => {
+  const paire = $("paire").value, pip = paire.includes("JPY") ? 0.01 : 0.0001;
+  const valeur = paire.endsWith("/USD") ? 10 : 100000 * pip / $("prix").value;
+  const lots = $("capital").value * $("risque").value / 100 / ($("stop").value * valeur);
+  $("lots").textContent = isFinite(lots) && lots > 0 ? `Taille : ${(Math.floor(lots * 100) / 100).toFixed(2)} lot` : "";
+});
+charger(); setInterval(charger, 60000);
+</script></body></html>
