@@ -28,7 +28,7 @@ article{border-left:.4rem solid;padding:.25rem .75rem;margin:.75rem 0}
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const db = supabase.createClient("sb_publishable_RgZtmz_xyiKtKDcGBRVung_1KrSMA6c", "CLE_PUBLIABLE");
+const db = supabase.createClient("https://pbztpmiqkcbphniajauz.supabase.co", "sb_publishable_RgZtmz_xyiKtKDcGBRVung_1KrSMA6c");
 const $ = id => document.getElementById(id);
 const carte = s => `<article class="${s.sens}"><b>${s.sens} ${s.paire} ${s.unite}</b> (${s.score})<br>
 Entrée ${s.entree}, stop ${s.sl}, objectif ${s.tp}<br>
