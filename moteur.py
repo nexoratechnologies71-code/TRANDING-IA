@@ -100,7 +100,7 @@ def indicateurs(b):
     return {"rsi": rsi, "macd": macd[-1], "signal": ema(macd, 9)[-1],
             "k": k[-2:], "d": d[-2:], "atr": atr[-1], "adx": lisser(dx, 14)[-1]}
 
-            def tendance(b, longue=200):
+def tendance(b, longue=200):
     c = [x[4] for x in b]
     if len(c) < longue:
         return 0
